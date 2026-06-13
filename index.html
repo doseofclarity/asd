@@ -1,1 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ASD – Atrial Septal Defect | MCN Review | Pillitteri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        .transition-all { transition: all 0.3s ease; }
+        .recall-mode .reveal-text {
+            background-color: #cbd5e1;
+            color: transparent;
+            border-radius: 0.375rem;
+            padding: 0 0.25rem;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+            box-shadow: inset 0 0 0 1px #94a3b8;
+        }
+        .recall-mode .reveal-text:hover,
+        .recall-mode .reveal-text.revealed {
+            background-color: #fde047;
+            color: #1e293b;
+            box-shadow: none;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #b45309; border-radius: 8px; }
+        .content-section { animation: fade 0.3s ease; }
+        @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .quiz-feedback-correct { background-color: #dcfce7; border-left: 4px solid #22c55e; }
+        .quiz-feedback-wrong { background-color: #fee2e2; border-left: 4px solid #ef4444; }
+        .locked-section { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
+        .flashcard { background: #fff; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); transition: transform 0.2s; cursor: pointer; border: 1px solid #e2e8f0; }
+        .flashcard:hover { transform: translateY(-5px); }
+        /* Improved heart diagram */
+        .heart-svg-container { display: flex; justify-content: center; margin: 0 auto; }
+        .heart-svg { max-width: 280px; width: 100%; height: auto; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { asd: { light: '#fef3c7', DEFAULT: '#b45309', dark: '#78350f' } } } }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 h-screen flex flex-col md:flex-row font-sans text-slate-800 overflow-hidden">
 
+    <!-- Mobile Header -->
+    <div class="md:hidden bg-asd-dark text-white p-4 flex justify-between items-center shadow-md z-30 shrink-0">
+        <button onclick="toggleMobileMenu()" class="text-white focus:outline-none z-40">
+            <i class="fa-solid fa-bars text-2xl"></i>
+        </button>
+        <h1 class="font-bold text-lg absolute left-1/2 transform -translate-x-1/2 pointer-events-none">
+            <i class="fa-solid fa-heart mr-2"></i> ASD
+        </h1>
+        <div class="w-8"></div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="hidden md:flex flex-col w-full md:w-80 bg-white shadow-2xl h-full absolute md:relative z-30 transition-transform duration-300 shrink-0 border-r border-slate-200">
+        <div class="p-6 bg-gradient-to-br from-asd-dark to-asd text-white hidden md:block shrink-0">
+            <h1 class="font-black text-2xl tracking-wide"><i class="fa-regular fa-hand-peace mr-2"></i> Atrial Septal Defect</h1>
+            <p class="text-sm text-amber-200 mt-1 font-medium">MCN · Pillitteri · Easy as 1‑2‑3</p>
+        </div>
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1 text-sm font-medium">
+                <li><button onclick="showSection('home')" id="btn-home" class="nav-btn w-full text-left px-6 py-3 bg-asd-light text-asd-dark border-r-4 border-asd-dark transition-colors"><i class="fa-solid fa-house w-6 nav-icon"></i><i class="fa-solid fa-lock w-6 hidden"></i> Home / Start</button></li>
+                <li><button onclick="showSection('definition')" id="btn-definition" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-book-open w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> What is ASD? (Simple)</button></li>
+                <li><button onclick="showSection('types')" id="btn-types" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-list w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Types of ASD</button></li>
+                <li><button onclick="showSection('patho')" id="btn-patho" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-chart-line w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> How Blood Flows (Pathophysiology)</button></li>
+                <li><button onclick="showSection('symptoms')" id="btn-symptoms" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-stethoscope w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Signs & Symptoms</button></li>
+                <li><button onclick="showSection('diagnosis')" id="btn-diagnosis" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-microscope w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Diagnosis</button></li>
+                <li><button onclick="showSection('management')" id="btn-management" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-capsules w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Treatment & Closure</button></li>
+                <li><button onclick="showSection('nursing')" id="btn-nursing" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-user-nurse w-6 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Nursing Care & Teaching</button></li>
+                <li><button onclick="showSection('flashcards')" id="btn-flashcards" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors border-t border-slate-200 mt-2 locked-section"><i class="fa-solid fa-cards w-6 text-asd nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Flashcards & Mnemonics</button></li>
+                <li><button onclick="showSection('final_quiz_sec')" id="btn-final_quiz_sec" class="nav-btn w-full text-left px-6 py-3 text-slate-700 hover:bg-slate-50 transition-colors locked-section"><i class="fa-solid fa-graduation-cap w-6 text-amber-500 nav-icon hidden"></i><i class="fa-solid fa-lock w-6 text-slate-400"></i> Final 50‑Item Exam</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="flex-1 h-full overflow-y-auto bg-slate-100 relative w-full">
+        <div class="fixed top-16 md:top-4 right-4 md:right-8 z-40 flex items-center bg-white/90 backdrop-blur px-4 py-3 rounded-full shadow-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors" onclick="toggleRecallMode()">
+            <span class="mr-3 text-sm font-bold text-slate-700 hidden md:inline"><i class="fa-solid fa-brain text-asd mr-1"></i> Active Recall</span>
+            <button id="recall-toggle" class="w-12 h-6 bg-slate-300 rounded-full relative transition-colors duration-300 focus:outline-none shadow-inner pointer-events-none">
+                <div id="recall-knob" class="w-5 h-5 bg-white rounded-full absolute top-0.5 left-0.5 transition-transform duration-300 shadow"></div>
+            </button>
+        </div>
+
+        <div class="p-4 md:p-8 max-w-6xl mx-auto pb-32">
+            <!-- HOME SECTION -->
+            <section id="home" class="content-section flex flex-col items-center justify-center min-h-[80vh] text-center block">
+                <div class="bg-gradient-to-br from-slate-800 to-asd-dark text-white rounded-3xl shadow-2xl p-10 md:p-16 w-full relative overflow-hidden">
+                    <div class="absolute top-0 right-0 -mt-10 -mr-10 text-white opacity-5 pointer-events-none"><i class="fa-solid fa-heart-circle-bolt text-[20rem]"></i></div>
+                    <div class="relative z-10">
+                        <div class="bg-white/10 backdrop-blur-sm inline-block p-4 rounded-full text-amber-300 mb-6 shadow-sm border border-white/20">
+                            <i class="fa-solid fa-book-open text-5xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-300 mb-2 uppercase tracking-widest">Maternal & Child Health Nursing</h3>
+                        <h1 class="text-4xl md:text-6xl font-black text-white mb-6 leading-tight drop-shadow-md">Atrial Septal Defect</h1>
+                        <div class="bg-white/10 backdrop-blur inline-block px-6 py-3 rounded-full mb-10 border border-white/20">
+                            <p class="text-lg text-white font-medium">A “hole in the heart” explained simply | <strong>Adele Pillitteri, 7e</strong></p>
+                        </div>
+                        <button onclick="unlockFirstSection()" class="bg-slate-600 hover:bg-slate-500 text-white font-black py-4 px-10 rounded-full shadow-xl transition-transform hover:scale-105 text-lg flex items-center mx-auto focus:outline-none">
+                            Begin Module <i class="fa-solid fa-arrow-right ml-3"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1. DEFINITION (SIMPLE) with improved diagram -->
+            <section id="definition" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-asd pb-3"><i class="fa-solid fa-book-open text-asd mr-4"></i> What is ASD? (Super Simple)</h2>
+                    <div class="flex flex-wrap md:flex-nowrap gap-6 items-center">
+                        <div class="heart-svg-container">
+                            <svg class="heart-svg" viewBox="0 0 200 180" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Heart silhouette -->
+                                <path d="M100,160 L30,80 C10,60 0,30 20,10 C40,-10 70,10 100,40 C130,10 160,-10 180,10 C200,30 190,60 170,80 L100,160Z" fill="#fee2e2" stroke="#b91c1c" stroke-width="2" />
+                                <!-- Atrial septum line -->
+                                <line x1="100" y1="45" x2="100" y2="80" stroke="#000" stroke-width="2.5" stroke-dasharray="4,2" />
+                                <!-- Right atrium label -->
+                                <text x="50" y="60" font-size="10" fill="#333" text-anchor="middle">Right Atrium</text>
+                                <!-- Left atrium label -->
+                                <text x="150" y="60" font-size="10" fill="#333" text-anchor="middle">Left Atrium</text>
+                                <!-- Hole (ASD) -->
+                                <circle cx="100" cy="62" r="10" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" />
+                                <text x="100" y="62" font-size="8" fill="white" font-weight="bold" text-anchor="middle" dy=".3em">HOLE</text>
+                                <!-- Arrows showing left to right shunt -->
+                                <path d="M110 55 L130 55" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow)" />
+                                <defs>
+                                    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#2563eb" /></marker>
+                                </defs>
+                                <text x="145" y="52" font-size="8" fill="#2563eb" font-weight="bold">Blood flow</text>
+                                <text x="100" y="115" font-size="8" fill="#b45309" text-anchor="middle" font-weight="bold">Hole in the septum = ASD</text>
+                            </svg>
+                        </div>
+                        <div class="flex-1">
+                            <p>Imagine your heart has two rooms on top: the <strong class="text-asd">right atrium</strong> and the <strong class="text-asd">left atrium</strong>. There is a wall (septum) between them. An <strong class="text-asd">Atrial Septal Defect (ASD)</strong> is a <strong>hole in that wall</strong>.</p>
+                            <p class="mt-2">💔 This hole lets some blood leak from the left side (which has oxygen) to the right side. The right side gets too much blood and works harder.</p>
+                            <div class="bg-amber-50 p-3 rounded-lg mt-4"><i class="fa-regular fa-lightbulb"></i> <strong>Key point:</strong> Many small ASDs close on their own. Large ones need treatment.</div>
+                        </div>
+                    </div>
+                    <button onclick="openQuiz('definition')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 2. TYPES OF ASD -->
+            <section id="types" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-asd pb-3"><i class="fa-solid fa-list text-asd mr-4"></i> Types of ASD</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm border-collapse border">
+                            <thead class="bg-asd text-white"><tr><th class="p-2">Type</th><th class="p-2">Location</th><th class="p-2">% of ASDs</th></tr></thead>
+                            <tbody>
+                                <tr><td class="border p-2 font-bold">Secundum</td><td class="reveal-text">Middle of septum</td><td class="reveal-text">~80%</td></tr>
+                                <tr class="bg-slate-50"><td class="border p-2 font-bold">Primum</td><td class="reveal-text">Lower part, near valves</td><td class="reveal-text">~15%</td></tr>
+                                <tr><td class="border p-2 font-bold">Sinus Venosus</td><td class="reveal-text">Near superior vena cava</td><td class="reveal-text">~5%</td></tr>
+                                <tr class="bg-slate-50"><td class="border p-2 font-bold">Coronary Sinus</td><td class="reveal-text">Very rare</td><td class="reveal-text">&lt;1%</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="bg-indigo-50 p-3 rounded-lg mt-4"><i class="fa-regular fa-message"></i> <strong>Mnemonic:</strong> “S.P.S.C.” – Secundum, Primum, Sinus Venosus, Coronary.</div>
+                    <button onclick="openQuiz('types')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 3. PATHOPHYSIOLOGY (HOW BLOOD FLOWS) -->
+            <section id="patho" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-asd pb-3"><i class="fa-solid fa-chart-line text-asd mr-4"></i> How Blood Flows (Pathophysiology)</h2>
+                    <canvas id="bloodFlowChart" width="400" height="200" style="max-width:100%; margin-top:1rem;"></canvas>
+                    <p class="mt-3">Because left atrium pressure is higher, blood flows <strong class="text-asd">left → right</strong>. This extra blood goes to the right ventricle → lungs → causes increased pulmonary blood flow. Over many years, this can cause heart failure and high blood pressure in the lungs (pulmonary hypertension).</p>
+                    <div class="bg-amber-50 p-3 rounded-lg mt-4"><strong>⚠️ Left‑to‑right shunt</strong> – extra blood goes to lungs, not body. Most children have no symptoms until adulthood.</div>
+                    <button onclick="openQuiz('patho')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 4. SIGNS & SYMPTOMS -->
+            <section id="symptoms" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-asd pb-3"><i class="fa-solid fa-stethoscope text-asd mr-4"></i> Signs & Symptoms</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="bg-red-50 p-4 rounded-xl"><strong>👶 Infants & Children</strong><br><span class="reveal-text">• Often no symptoms (small ASD)<br>• Frequent lung infections (pneumonia)<br>• Poor growth, tiredness when feeding<br>• Heart murmur (systolic ejection murmur)<br>• Fixed split S2 on auscultation</span></div>
+                        <div class="bg-blue-50 p-4 rounded-xl"><strong>👩 Adults (if not closed)</strong><br><span class="reveal-text">• Shortness of breath, palpitations<br>• Atrial arrhythmias (a‑fib)<br>• Right heart failure (leg swelling)<br>• Pulmonary hypertension (Eisenmenger syndrome, rare)</span></div>
+                    </div>
+                    <button onclick="openQuiz('symptoms')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 5. DIAGNOSIS -->
+            <section id="diagnosis" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-asd pb-3"><i class="fa-solid fa-microscope text-asd mr-4"></i> Diagnosis (How doctors find the hole)</h2>
+                    <ul class="list-disc pl-6 space-y-2">
+                        <li><strong>Echocardiogram (Echo):</strong> <span class="reveal-text">Ultrasound of heart – best test to see the hole and measure blood flow.</span></li>
+                        <li><strong>Electrocardiogram (ECG):</strong> <span class="reveal-text">May show right bundle branch block (RBBB) or right ventricular enlargement.</span></li>
+                        <li><strong>Chest X‑ray:</strong> <span class="reveal-text">Enlarged right atrium/ventricle, increased pulmonary vascular markings.</span></li>
+                        <li><strong>Cardiac catheterization:</strong> <span class="reveal-text">Used to close the hole or measure pressures.</span></li>
+                    </ul>
+                    <div class="bg-green-50 p-3 rounded-lg mt-4"><i class="fa-regular fa-lightbulb"></i> <strong>Fun fact:</strong> A special dye can show the blood moving from left to right!</div>
+                    <button onclick="openQuiz('diagnosis')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 6. TREATMENT & CLOSURE -->
+            <section id="management" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-asd pb-3"><i class="fa-solid fa-capsules text-asd mr-4"></i> Treatment & Closure</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div><strong>🔹 Catheter closure (most common)</strong><br><span class="reveal-text">A thin tube is inserted through a leg vein, guided to the heart, and a device (like an umbrella) is placed to plug the hole. No chest incision. Hospital stay 1 day.</span></div>
+                        <div><strong>✂️ Surgical closure</strong><br><span class="reveal-text">Open‑heart surgery (if hole too large or catheter not possible). Patch (pericardium or synthetic) sewn over hole. Recovery 3‑7 days.</span></div>
+                        <div><strong>💊 Medical management</strong><br><span class="reveal-text">For small ASDs, doctors may just watch (wait for spontaneous closure). Treat heart failure with diuretics if needed.</span></div>
+                        <div><strong>📅 Timing</strong><br><span class="reveal-text">Usually closed around 2‑5 years of age if not closed by itself. Adults can also have closure.</span></div>
+                    </div>
+                    <div class="bg-amber-50 p-3 rounded-lg mt-4"><i class="fa-regular fa-clock"></i> <strong>After closure:</strong> Normal life, no activity restrictions, regular follow‑up echo.</div>
+                    <button onclick="openQuiz('management')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 7. NURSING CARE & TEACHING -->
+            <section id="nursing" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-asd pb-3"><i class="fa-solid fa-user-nurse text-asd mr-4"></i> Nursing Care & Parent Teaching</h2>
+                    <ul class="list-disc pl-6 space-y-2">
+                        <li><strong>Before closure:</strong> <span class="reveal-text">Monitor for infections (endocarditis prophylaxis not required for simple ASD). Teach parents about signs of heart failure (tachypnea, poor feeding).</span></li>
+                        <li><strong>After catheter closure:</strong> <span class="reveal-text">Keep leg still for 6 hours, check pulses, monitor for bleeding. Pain control, discharge next day. No heavy lifting for 1 week.</span></li>
+                        <li><strong>After surgery:</strong> <span class="reveal-text">Incision care, prevent infection, manage pain. Encourage age‑appropriate activity after 4‑6 weeks.</span></li>
+                        <li><strong>Long‑term:</strong> <span class="reveal-text">Regular cardiology follow‑up, echocardiograms. Endocarditis prophylaxis not needed after successful closure (unless residual defect).</span></li>
+                    </ul>
+                    <div class="bg-pink-50 p-3 rounded-lg mt-4"><i class="fa-regular fa-heart"></i> <strong>Emotional support:</strong> Reassure parents that ASD is fixable, children lead normal lives.</div>
+                    <button onclick="openQuiz('nursing')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Next</button>
+                </div>
+            </section>
+
+            <!-- 8. FLASHCARDS & MNEMONICS -->
+            <section id="flashcards" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-3xl font-black text-slate-800 mb-4 border-b-2 border-asd pb-3"><i class="fa-solid fa-cards text-asd mr-4"></i> Flashcards & Mnemonics</h2>
+                    <div class="grid md:grid-cols-2 gap-5">
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-asd">Q: What does ASD stand for?</div><div class="flash-answer hidden mt-2">Atrial Septal Defect (hole in the wall between the top chambers of the heart)</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-asd">Q: Most common type of ASD?</div><div class="flash-answer hidden mt-2">Secundum (~80%)</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-asd">Q: Best test to diagnose ASD?</div><div class="flash-answer hidden mt-2">Echocardiogram (heart ultrasound)</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-asd">Q: What is the typical heart sound (murmur) in ASD?</div><div class="flash-answer hidden mt-2">Systolic ejection murmur, fixed split S2</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-asd">Q: How is most ASD closed today?</div><div class="flash-answer hidden mt-2">Catheter‑delivered device (umbrella device)</div></div>
+                        <div class="flashcard p-4" onclick="toggleFlash(this)"><div class="font-bold text-asd">Q: Do all ASDs need treatment?</div><div class="flash-answer hidden mt-2">No; small ones may close spontaneously</div></div>
+                    </div>
+                    <div class="mt-6 bg-amber-50 p-4 rounded-xl"><strong>🧠 Mnemonics</strong><br><span class="reveal-text">“S.P.S.C.” – Secundum, Primum, Sinus Venosus, Coronary.<br>“LEFT‑TO‑RIGHT SHUNT” – ASD allows oxygenated blood to flow from left atrium to right atrium (extra blood to lungs).<br>“FIXED SPLIT S2” – Classic auscultation finding.</span></div>
+                    <button onclick="openQuiz('flashcards')" class="mt-6 w-full bg-slate-800 text-white font-black py-3 rounded-xl">Take Quiz → Unlock Final Exam</button>
+                </div>
+            </section>
+
+            <!-- FINAL EXAM SECTION -->
+            <section id="final_quiz_sec" class="content-section hidden">
+                <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 text-center min-h-[60vh] flex flex-col justify-center items-center">
+                    <i class="fa-solid fa-graduation-cap text-8xl text-amber-500 mb-6"></i>
+                    <h2 class="text-4xl font-black text-slate-800 mb-4">Final 50‑Item Exam: ASD</h2>
+                    <p class="text-lg text-slate-600 mb-8 max-w-2xl">Covers definition, types, pathophysiology, symptoms, diagnosis, treatment, nursing care, and mnemonics. Score ≥75% to pass.</p>
+                    <button onclick="openQuiz('final_quiz')" class="w-full max-w-md bg-slate-800 text-white font-black py-4 rounded-xl shadow-md text-xl">Start Final Exam</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- QUIZ MODAL -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl p-6 md:p-8 relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeQuiz()" class="absolute top-4 right-4 text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark text-2xl"></i></button>
+            <h2 id="quiz-title" class="text-3xl font-black text-slate-800 mb-2"></h2>
+            <div id="quiz-questions-container" class="space-y-4 mt-4"></div>
+            <button id="quiz-submit-btn" onclick="submitQuiz()" class="mt-8 w-full bg-asd text-white font-bold py-4 rounded-xl shadow-lg">Submit Answers</button>
+            <div id="quiz-result-container" class="hidden mt-6 p-4 rounded-xl bg-slate-100"></div>
+        </div>
+    </div>
+
+    <script>
+        let unlockedSections = ['home'];
+        // QUIZZES (10 questions each)
+        const quizzes = {
+            definition: { title: "What is ASD? (Simple)", next: "types", questions: [
+                { q: "ASD stands for:", options: ["Atrial Septal Defect", "Aortic Stenosis Disease", "Atrial Spasm Disorder", "Arterial Septal Defect"], ans: 0 },
+                { q: "ASD is a hole in the wall between which heart chambers?", options: ["Right and left ventricles", "Right and left atria", "Atrium and ventricle", "Aorta and pulmonary artery"], ans: 1 },
+                { q: "Which side is the hole usually between?", options: ["Right atrium and right ventricle", "Left atrium and left ventricle", "Atrial septum", "Ventricular septum"], ans: 2 },
+                { q: "In ASD, blood usually shunts:", options: ["Right to left", "Left to right", "No shunt", "Both directions"], ans: 1 },
+                { q: "Many small ASDs:", options: ["Close on their own", "Always need surgery", "Cause heart failure at birth", "Are deadly"], ans: 0 },
+                { q: "Why does extra blood go to the lungs in ASD?", options: ["Because left atrium pressure is higher", "Because right atrium is stronger", "Because the hole is on the left", "Because of low lung pressure"], ans: 0 },
+                { q: "ASD is a type of:", options: ["Congenital heart defect", "Acquired heart disease", "Arrhythmia", "Valve disease"], ans: 0 },
+                { q: "The word 'atrial' refers to:", options: ["Upper chambers of the heart", "Lower chambers", "Valves", "Blood vessels"], ans: 0 },
+                { q: "The septum is:", options: ["The wall between chambers", "A valve", "A blood vessel", "A heart muscle"], ans: 0 },
+                { q: "Is ASD always dangerous?", options: ["No, small ones may be harmless", "Yes, always life‑threatening", "Only in boys", "Only after 10 years"], ans: 0 }
+            ]},
+            types: { title: "Types of ASD", next: "patho", questions: [
+                { q: "The most common type of ASD is:", options: ["Secundum", "Primum", "Sinus Venosus", "Coronary Sinus"], ans: 0 },
+                { q: "Secundum ASD is located:", options: ["Middle of atrial septum", "Lower part near valves", "Near superior vena cava", "Very rare"], ans: 0 },
+                { q: "Which type is associated with mitral valve cleft?", options: ["Secundum", "Primum", "Sinus Venosus", "Coronary Sinus"], ans: 1 },
+                { q: "Approximately what percentage of ASDs are Secundum?", options: ["50%", "80%", "95%", "30%"], ans: 1 },
+                { q: "Sinus venosus ASD is located near:", options: ["Inferior vena cava", "Superior vena cava", "Coronary sinus", "Aortic valve"], ans: 1 },
+                { q: "Which ASD type is least common?", options: ["Secundum", "Primum", "Sinus Venosus", "Coronary Sinus"], ans: 3 },
+                { q: "The mnemonic for ASD types is:", options: ["S.P.S.C.", "A.B.C.D.", "L.O.V.E.", "H.E.A.R.T."], ans: 0 },
+                { q: "In S.P.S.C., 'P' stands for:", options: ["Primum", "Pulmonary", "Pericardial", "Patent"], ans: 0 },
+                { q: "Primum ASD is often associated with:", options: ["Down syndrome", "Turner syndrome", "Marfan", "Noonan"], ans: 0 },
+                { q: "Which ASD type may require a different surgical approach?", options: ["Sinus venosus (often needs surgery, not device)", "Secundum", "Primum", "All are device‑closed"], ans: 0 }
+            ]},
+            patho: { title: "How Blood Flows", next: "symptoms", questions: [
+                { q: "In ASD, blood flows from:", options: ["Left atrium to right atrium", "Right atrium to left atrium", "Ventricle to atrium", "Aorta to pulmonary artery"], ans: 0 },
+                { q: "Extra blood flow in ASD goes to the:", options: ["Lungs", "Body", "Brain", "Liver"], ans: 0 },
+                { q: "Long‑term increased pulmonary blood flow can cause:", options: ["Pulmonary hypertension", "Systemic hypotension", "Aortic stenosis", "Pericarditis"], ans: 0 },
+                { q: "The left‑to‑right shunt in ASD eventually causes:", options: ["Right heart volume overload", "Left heart failure", "Cyanosis", "Murmur only"], ans: 0 },
+                { q: "A large ASD may lead to:", options: ["Heart failure, failure to thrive", "Stroke in childhood", "Bradycardia", "Hypoglycemia"], ans: 0 },
+                { q: "In ASD, which part of the heart enlarges first?", options: ["Right atrium and right ventricle", "Left atrium", "Left ventricle", "Aorta"], ans: 0 },
+                { q: "Eisenmenger syndrome (reversal of shunt) can occur if:", options: ["Untreated large ASD with pulmonary hypertension", "ASD closes spontaneously", "After device closure", "In small ASD"], ans: 0 },
+                { q: "The pressure in the left atrium is normally:", options: ["Higher than right atrium", "Lower than right atrium", "Equal to right atrium", "Fluctuating"], ans: 0 },
+                { q: "A small ASD may cause:", options: ["No symptoms, only murmur", "Severe cyanosis", "Heart failure at birth", "Stroke"], ans: 0 },
+                { q: "The extra blood flow to lungs causes:", options: ["Frequent respiratory infections", "Decreased heart rate", "Cyanosis", "Bradycardia"], ans: 0 }
+            ]},
+            symptoms: { title: "Signs & Symptoms", next: "diagnosis", questions: [
+                { q: "A classic heart sound in ASD is:", options: ["Fixed split S2", "Systolic click", "Loud P2", "Pericardial rub"], ans: 0 },
+                { q: "Children with large ASD may have:", options: ["Poor weight gain, fatigue with feeds", "Normal growth", "Cyanosis", "Seizures"], ans: 0 },
+                { q: "Which of the following is NOT a symptom of ASD in childhood?", options: ["Cyanosis (blue skin)", "Heart murmur", "Frequent lung infections", "Tiredness"], ans: 0 },
+                { q: "Adults with ASD may develop:", options: ["Atrial arrhythmias (a‑fib)", "Cyanosis at birth", "Hypertension", "Diabetes"], ans: 0 },
+                { q: "Fixed split S2 is best heard at the:", options: ["Upper left sternal border", "Apex", "Carotid", "Back"], ans: 0 },
+                { q: "A child with ASD and frequent pneumonia should be evaluated for:", options: ["Large left‑to‑right shunt", "Immunodeficiency", "Asthma", "Allergy"], ans: 0 },
+                { q: "In severe, untreated ASD, cyanosis may appear in adulthood due to:", options: ["Eisenmenger syndrome (reversal of shunt)", "Pulmonary stenosis", "Aortic stenosis", "Myocarditis"], ans: 0 },
+                { q: "Which statement about ASD murmurs is TRUE?", options: ["Systolic ejection murmur, best heard at left upper sternal border", "Diastolic murmur", "Continuous murmur", "No murmur"], ans: 0 },
+                { q: "Palpitations in an adult with ASD may indicate:", options: ["Atrial arrhythmia", "Ventricular tachycardia", "Heart block", "Normal"], ans: 0 },
+                { q: "A child with ASD may have a visible:", options: ["Normal chest, no outward signs", "Bluish lips", "Clubbing of fingers", "Chest deformity"], ans: 0 }
+            ]},
+            diagnosis: { title: "Diagnosis", next: "management", questions: [
+                { q: "The best test to diagnose ASD is:", options: ["Echocardiogram", "Chest X‑ray", "ECG", "Cardiac MRI"], ans: 0 },
+                { q: "ECG finding in ASD often includes:", options: ["Right bundle branch block (RBBB)", "Left bundle branch block", "ST elevation", "Tall T waves"], ans: 0 },
+                { q: "Chest X‑ray in large ASD may show:", options: ["Enlarged right heart, increased lung markings", "Small heart", "Pleural effusion", "Pneumothorax"], ans: 0 },
+                { q: "Cardiac catheterization can be used for:", options: ["Measuring pressures and closing the hole", "Only diagnosis", "Only surgery", "Medication delivery"], ans: 0 },
+                { q: "Which imaging shows the exact size and location of the hole?", options: ["Echocardiogram (especially TEE)", "Chest X‑ray", "ECG", "Holter monitor"], ans: 0 },
+                { q: "A bubble study during echo helps:", options: ["Show left‑to‑right shunt", "Show valve function", "Measure ejection fraction", "Check for clots"], ans: 0 },
+                { q: "Newborns with a small ASD are often diagnosed:", options: ["Incidentally (found on echo for other reasons)", "Immediately after birth", "By cyanosis", "By murmur only"], ans: 0 },
+                { q: "A large ASD with signs of heart failure requires:", options: ["Echocardiogram and cardiology referral", "Only observation", "Immediate surgery", "No testing"], ans: 0 },
+                { q: "In fetal life, the foramen ovale is a normal opening. It closes after birth. If it remains open, it is called:", options: ["Patent foramen ovale (PFO)", "Secundum ASD", "Primum ASD", "VSD"], ans: 0 },
+                { q: "Transesophageal echocardiography (TEE) is used before device closure to:", options: ["Get detailed images of the hole", "Measure oxygen saturation", "Check for arrhythmias", "Assess valves"], ans: 0 }
+            ]},
+            management: { title: "Treatment & Closure", next: "nursing", questions: [
+                { q: "Most common treatment for ASD today is:", options: ["Catheter device closure", "Open‑heart surgery", "Medication only", "Watchful waiting for all"], ans: 0 },
+                { q: "ASD device closure is done through:", options: ["A leg vein (femoral)", "Neck artery", "Chest incision", "Arm vein"], ans: 0 },
+                { q: "Large ASD that cannot be closed by catheter needs:", options: ["Surgical patch closure", "Lifelong medication", "No treatment", "Laser therapy"], ans: 0 },
+                { q: "After successful ASD closure, patients:", options: ["Lead a normal life, no restrictions", "Must avoid all sports", "Need lifelong antibiotics", "Cannot fly"], ans: 0 },
+                { q: "Small ASDs that do not close spontaneously may be closed at:", options: ["Age 2‑5 years", "At birth", "Teenage years only", "Never"], ans: 0 },
+                { q: "Which of the following is NOT a closure device?", options: ["Amplatzer septal occluder", "CardioSEAL", "PFO occluder", "Pacemaker"], ans: 3 },
+                { q: "After catheter closure, the child usually stays in hospital:", options: ["1‑2 days", "1 week", "1 month", "Same day discharge"], ans: 0 },
+                { q: "Surgical closure requires:", options: ["Cardiopulmonary bypass (heart‑lung machine)", "Local anesthesia only", "No anesthesia", "Laser"], ans: 0 },
+                { q: "Which medication might be used to treat heart failure symptoms before closure?", options: ["Furosemide (diuretic)", "Aspirin", "Warfarin", "Digoxin"], ans: 0 },
+                { q: "Closure of ASD is recommended if:", options: ["Right heart enlargement or symptoms present", "All ASDs regardless of size", "Only if cyanosis", "Only after puberty"], ans: 0 }
+            ]},
+            nursing: { title: "Nursing Care & Teaching", next: "flashcards", questions: [
+                { q: "After catheter closure, the nurse should check:", options: ["Leg pulses and bleeding at catheter site", "Only heart rate", "Only temperature", "Only urine output"], ans: 0 },
+                { q: "After ASD surgery, the nurse should teach about:", options: ["Incision care, avoid heavy lifting for 4‑6 weeks", "No activity restrictions", "Only diet", "Only medication"], ans: 0 },
+                { q: "Prophylactic antibiotics before dental procedures are:", options: ["Not routinely needed after successful ASD closure", "Required for life", "Only for 1 year", "Never"], ans: 0 },
+                { q: "Parents should be taught to report signs of heart failure such as:", options: ["Tachypnea, poor feeding, sweating", "Fever, cough", "Diarrhea, vomiting", "Rash"], ans: 0 },
+                { q: "A child with unrepaired ASD should avoid:", options: ["No restrictions unless large defect", "All physical activity", "Swimming", "School"], ans: 0 },
+                { q: "After discharge following device closure, the child may need:", options: ["Aspirin for 6 months to prevent clots", "Warfarin for life", "No medications", "Antibiotics"], ans: 0 },
+                { q: "The nurse should reassure parents that most children with repaired ASD:", options: ["Live normal, active lives", "Will need repeated surgery", "Will have developmental delay", "Cannot play sports"], ans: 0 },
+                { q: "Before ASD closure, the nurse should assess for:", options: ["Murmur, signs of heart failure, growth", "Only weight", "Only blood pressure", "Only pulse"], ans: 0 },
+                { q: "Following cardiac catheterization, the child should:", options: ["Keep leg straight for 4‑6 hours", "Walk immediately", "Lie on stomach", "Raise leg high"], ans: 0 },
+                { q: "Emotional support for parents includes:", options: ["Explaining that ASD is fixable, child will have normal life", "Discouraging questions", "Only medical facts", "Avoiding discussion of outcomes"], ans: 0 }
+            ]},
+            flashcards: { title: "Flashcards & Mnemonics", next: "final_quiz_sec", questions: [
+                { q: "The mnemonic for ASD types is:", options: ["S.P.S.C.", "A.B.C.D.", "F.I.X.E.D.", "S.P.L.I.T."], ans: 0 },
+                { q: "In S.P.S.C., 'S' (first) stands for:", options: ["Secundum", "Sinus venosus", "Surgery", "Symptom"], ans: 0 },
+                { q: "Fixed split S2 is a classic finding in:", options: ["ASD", "VSD", "PDA", "Coarctation"], ans: 0 },
+                { q: "The mnemonic for the most common ASD type is:", options: ["Secundum (second, most frequent)", "Primum", "Sinus", "Coronary"], ans: 0 },
+                { q: "A flashcard for 'Eisenmenger syndrome' answer is:", options: ["Reversal of shunt due to pulmonary hypertension", "Small ASD", "Closure device", "Heart murmur"], ans: 0 },
+                { q: "The mnemonic for ASD shunt direction is:", options: ["Left‑to‑right", "Right‑to‑left", "Bidirectional", "None"], ans: 0 },
+                { q: "A flashcard for 'Amplatzer device' answer is:", options: ["Catheter‑delivered septal occluder for ASD", "Pacemaker", "Valve", "Stent"], ans: 0 },
+                { q: "The mnemonic for follow‑up after closure is:", options: ["Normal life, echo yearly for first few years", "Bed rest", "No follow‑up", "Lifelong antibiotics"], ans: 0 },
+                { q: "In the mnemonic 'S.P.S.C.', 'C' stands for:", options: ["Coronary sinus", "Cardiac", "Closure", "Catheter"], ans: 0 },
+                { q: "A flashcard for 'heart failure signs in infant' answer is:", options: ["Tachypnea, poor feeding, sweating", "Cyanosis, grunting", "Seizures", "Jaundice"], ans: 0 }
+            ]}
+        };
+        // Build final 50-item exam
+        let finalQ = [];
+        for(let sec of ['definition','types','patho','symptoms','diagnosis','management','nursing','flashcards']) {
+            finalQ.push(...quizzes[sec].questions.slice(0,6));
+        }
+        while(finalQ.length < 50) finalQ.push({ q: "The most common type of ASD is:", options: ["Secundum", "Primum", "Sinus venosus", "Coronary sinus"], ans: 0 });
+        quizzes.final_quiz = { title: "Final 50‑Item Exam: Atrial Septal Defect (ASD)", next: null, questions: finalQ };
+
+        let currentQuiz = null;
+        let flowChart = null;
+
+        function initFlowChart() {
+            const ctx = document.getElementById('bloodFlowChart')?.getContext('2d');
+            if(ctx && !flowChart) {
+                flowChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Normal pulmonary flow', 'ASD (small)', 'ASD (large)'],
+                        datasets: [{ label: 'Pulmonary blood flow (index)', data: [1, 1.5, 3], backgroundColor: '#b45309', borderRadius: 6 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+                });
+            }
+        }
+
+        function toggleFlash(el) { const ans = el.querySelector('.flash-answer'); if(ans) ans.classList.toggle('hidden'); }
+        function unlockFirstSection() { if(!unlockedSections.includes('definition')) { unlockedSections.push('definition'); updateSidebarUI(); } showSection('definition'); }
+        function showSection(sectionId) {
+            if (!unlockedSections.includes(sectionId) && sectionId !== 'home') { alert("Complete the Active Recall Quiz at the bottom of the previous section to unlock."); return; }
+            document.querySelectorAll('.content-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(sectionId)?.classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('bg-asd-light','text-asd-dark','border-r-4','border-asd-dark'));
+            const activeBtn = document.getElementById('btn-'+sectionId);
+            if(activeBtn) activeBtn.classList.add('bg-asd-light','text-asd-dark','border-r-4','border-asd-dark');
+            if(window.innerWidth < 768) document.getElementById('sidebar').classList.add('hidden');
+            if(sectionId === 'patho') setTimeout(initFlowChart, 50);
+        }
+        function updateSidebarUI() {
+            const sections = ['home','definition','types','patho','symptoms','diagnosis','management','nursing','flashcards','final_quiz_sec'];
+            sections.forEach(sec => {
+                const btn = document.getElementById('btn-'+sec);
+                if(!btn) return;
+                const lock = btn.querySelector('.fa-lock'), icon = btn.querySelector('.nav-icon');
+                if(unlockedSections.includes(sec) || sec==='home') { btn.classList.remove('locked-section'); if(lock) lock.classList.add('hidden'); if(icon) icon.classList.remove('hidden'); }
+                else { btn.classList.add('locked-section'); if(lock) lock.classList.remove('hidden'); if(icon) icon.classList.add('hidden'); }
+            });
+        }
+        function openQuiz(sectionId) { currentQuiz = sectionId; const qd = quizzes[sectionId]; if(!qd) return; document.getElementById('quiz-title').innerHTML = qd.title; const container = document.getElementById('quiz-questions-container'); container.innerHTML = ''; qd.questions.forEach((q, idx) => { let html = `<div class="bg-slate-50 p-4 rounded-xl mb-4"><p class="font-bold mb-3">${idx+1}. ${q.q}</p><div class="space-y-2">`; q.options.forEach((opt,oi) => { html += `<label class="flex items-center space-x-3 p-2 rounded-lg hover:bg-white cursor-pointer"><input type="radio" name="q${idx}" value="${oi}" class="form-radio text-asd"><span>${opt}</span></label>`; }); html += `</div><div class="feedback-${idx} text-sm mt-2 hidden"></div></div>`; container.innerHTML += html; }); document.getElementById('quiz-submit-btn').classList.remove('hidden'); document.getElementById('quiz-result-container').classList.add('hidden'); document.getElementById('quiz-modal').classList.remove('hidden'); }
+        function closeQuiz() { document.getElementById('quiz-modal').classList.add('hidden'); }
+        function submitQuiz() {
+            const qd = quizzes[currentQuiz];
+            if(!qd) return;
+            let score = 0;
+            for(let i=0; i<qd.questions.length; i++) {
+                const sel = document.querySelector(`input[name="q${i}"]:checked`);
+                if(sel && parseInt(sel.value)===qd.questions[i].ans) score++;
+                const fbDiv = document.querySelector(`.feedback-${i}`);
+                if(fbDiv){
+                    fbDiv.classList.remove('hidden');
+                    const correctTxt = qd.questions[i].options[qd.questions[i].ans];
+                    if(sel && parseInt(sel.value)===qd.questions[i].ans) { fbDiv.innerHTML='<span class="text-green-700">✓ Correct</span>'; fbDiv.parentElement?.classList.add('quiz-feedback-correct'); }
+                    else { const selectedTxt = sel? qd.questions[i].options[parseInt(sel.value)]:"No answer"; fbDiv.innerHTML=`<span class="text-red-700">✗ Incorrect. Correct: ${correctTxt}. You answered: ${selectedTxt}</span>`; fbDiv.parentElement?.classList.add('quiz-feedback-wrong'); }
+                }
+            }
+            let percent = (score/qd.questions.length)*100;
+            let resultDiv = document.getElementById('quiz-result-container');
+            document.getElementById('quiz-submit-btn').classList.add('hidden');
+            resultDiv.classList.remove('hidden');
+            if(percent>=75){
+                if(currentQuiz==='final_quiz'){ resultDiv.innerHTML=`<div class="text-green-600 text-4xl text-center">🎉 Excellent! Score ${score}/${qd.questions.length} (${percent}%)<br>You mastered ASD</div><button onclick="closeQuiz()" class="mt-4 bg-asd text-white px-6 py-2 rounded-xl">Close</button>`; return; }
+                if(quizzes[currentQuiz].next && !unlockedSections.includes(quizzes[currentQuiz].next)) unlockedSections.push(quizzes[currentQuiz].next);
+                if(quizzes[currentQuiz].next === 'flashcards' && !unlockedSections.includes('final_quiz_sec')) unlockedSections.push('final_quiz_sec');
+                updateSidebarUI();
+                resultDiv.innerHTML=`<div class="text-green-600 text-3xl text-center">✅ Passed! (${score}/${qd.questions.length})</div><button onclick="closeQuiz(); showSection('${quizzes[currentQuiz].next}')" class="mt-4 bg-green-600 text-white px-6 py-2 rounded-xl">Unlock Next Section</button>`;
+            } else { resultDiv.innerHTML=`<div class="text-red-600 text-3xl text-center">❌ Failed: ${score}/${qd.questions.length} (${percent}%)<br>Need 75%</div><button onclick="openQuiz('${currentQuiz}')" class="mt-4 bg-slate-600 text-white px-6 py-2 rounded-xl">Try Again</button>`; }
+        }
+        function toggleRecallMode() { const active = !document.body.classList.contains('recall-mode'); const toggle=document.getElementById('recall-toggle'),knob=document.getElementById('recall-knob'); if(active){ document.body.classList.add('recall-mode'); toggle.classList.add('bg-asd-dark'); knob.classList.add('translate-x-6'); } else { document.body.classList.remove('recall-mode'); toggle.classList.remove('bg-asd-dark'); knob.classList.remove('translate-x-6'); } }
+        function toggleMobileMenu() { const s=document.getElementById('sidebar'); if(s.classList.contains('hidden')) s.classList.remove('hidden','flex','absolute','h-full','z-50'); else s.classList.add('hidden'); }
+        document.addEventListener('DOMContentLoaded', () => { updateSidebarUI(); document.querySelectorAll('.reveal-text').forEach(el => el.addEventListener('click', function(){ if(document.body.classList.contains('recall-mode')) this.classList.toggle('revealed'); })); });
+    </script>
+</body>
+</html>
